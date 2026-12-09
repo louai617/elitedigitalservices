@@ -386,3 +386,265 @@ model PortfolioItem {
 
   @@index([published, sortOrder])
 }
+
+// ============================================================================
+// SEO & content engine (Insights). The website reads published articles from
+// /api/insights; everything else here is internal.
+// ============================================================================
+
+model InsightCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  nameAr      String?
+  description String   @default("")
+  /// Sub-themes the research and topic scoring look for.
+  themes      String[]
+  /// Website service slugs this category leads to (internal links, CTAs).
+  services    String[]
+  enabled     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  topics   SeoTopic[]
+  articles InsightArticle[]
+}
+
+enum TopicStatus {
+  DISCOVERED
+  ANALYZING
+  SELECTED
+  GENERATING
+  AWAITING_APPROVAL
+  PUBLISHED
+  REJECTED
+}
+
+model SeoTopic {
+  id                String           @id @default(cuid())
+  title             String
+  /// Normalised title, for duplicate detection.
+  fingerprint       String
+  primaryKeyword    String
+  secondaryKeywords String[]
+  questions         String[]
+  /// Only real provider numbers; null means "not available".
+  searchVolume      Int?
+  competition       String?
+  competitionIndex  Int?
+  trend             Json? // { source, approxTraffic?, firstSeen, mentions }
+  searchIntent      String? // informational | commercial | transactional | navigational
+  audience          String?
+  location          String           @default("QA")
+  language          String           @default("en")
+  categoryId        String?
+  category          InsightCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  relevanceScore    Int? // 0-100: fit with EMS services
+  opportunityScore  Int? // 0-100: business potential
+  score             Int? // 0-100: weighted total
+  scoreBreakdown    Json? // per factor: { value, weight, available, note }
+  sources           Json // [{ kind, title, url, publishedAt, publisher }]
+  discoverySource   String // google_trends | google_news | rss | reddit | search_console | manual
+  status            TopicStatus      @default(DISCOVERED)
+  rejectionReason   String?
+  discoveredAt      DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  articles InsightArticle[]
+
+  @@index([status, score])
+  @@index([fingerprint])
+  @@index([discoveredAt])
+}
+
+enum ArticleStatus {
+  DRAFT
+  AWAITING_APPROVAL
+  SCHEDULED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+model InsightArticle {
+  id                String           @id @default(cuid())
+  language          String           @default("en")
+  /// Language versions of the same article share this id (hreflang).
+  translationGroup  String
+  slug              String           @unique
+  title             String
+  seoTitle          String
+  metaDescription   String
+  excerpt           String
+  /// Markdown: ## / ### headings, paragraphs, lists, [links](url), **bold**.
+  body              String
+  primaryKeyword    String
+  secondaryKeywords String[]
+  tags              String[]
+  faqs              Json // [{ question, answer }]
+  references        Json // [{ title, url, publisher, publishedAt }]
+  research          Json? // the research package the article was written from
+  image             String?
+  imageAlt          String?
+  imagePrompt       String?
+  ogTitle           String?
+  ogDescription     String?
+  wordCount         Int              @default(0)
+  readingTime       Int              @default(1)
+  status            ArticleStatus    @default(DRAFT)
+  scheduledFor      DateTime?
+  publishedAt       DateTime?
+  /// Changes only when the content meaningfully changes (dateModified).
+  contentUpdatedAt  DateTime?
+  seoScore          Int?
+  qualityScore      Int?
+  seoReport         Json?
+  qualityReport     Json?
+  rejectionReason   String?
+  generatedBy       Json?
+  author            String           @default("EMS Editorial Team")
+  categoryId        String?
+  category          InsightCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  topicId           String?
+  topic             SeoTopic?        @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  revisions ArticleRevision[]
+
+  @@index([status, publishedAt])
+  @@index([translationGroup])
+}
+
+model ArticleRevision {
+  id        String         @id @default(cuid())
+  articleId String
+  article   InsightArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  kind      String // refresh | edit | regenerate | metadata
+  status    String         @default("proposed") // proposed | applied | dismissed
+  reasons   Json? // why a refresh was suggested
+  summary   String         @default("")
+  before    Json?
+  after     Json?
+  createdBy String?
+  createdAt DateTime       @default(now())
+  appliedAt DateTime?
+
+  @@index([articleId, createdAt])
+  @@index([status])
+}
+
+model SeoKeyword {
+  id                 String   @id @default(cuid())
+  term               String
+  language           String   @default("en")
+  location           String   @default("QA")
+  avgMonthlySearches Int?
+  competition        String?
+  competitionIndex   Int?
+  lowBid             Float?
+  highBid            Float?
+  source             String // google_ads
+  fetchedAt          DateTime @default(now())
+
+  @@unique([term, language, location])
+}
+
+model ResearchSource {
+  id            String    @id @default(cuid())
+  name          String
+  kind          String // google_trends | google_news | rss | reddit
+  /// Feed URL (rss), geo code (google_trends), query (google_news), subreddit (reddit).
+  value         String
+  enabled       Boolean   @default(true)
+  lastFetchedAt DateTime?
+  lastError     String?
+  lastCount     Int?
+  createdAt     DateTime  @default(now())
+}
+
+model AutomationJob {
+  id          String    @id @default(cuid())
+  type        String // daily | discover | generate | refresh_scan | refresh_apply | gsc_sync | translate
+  /// Unique per logical run, so a schedule can never start the same run twice.
+  runKey      String    @unique
+  status      String    @default("queued") // queued | running | waiting | succeeded | failed | cancelled
+  step        String?
+  progress    Json?
+  payload     Json?
+  result      Json?
+  error       String?
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(4)
+  nextRunAt   DateTime  @default(now())
+  lockedUntil DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  logs AutomationLog[]
+
+  @@index([status, nextRunAt])
+  @@index([createdAt])
+}
+
+model AutomationLog {
+  id        String         @id @default(cuid())
+  jobId     String?
+  job       AutomationJob? @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  level     String         @default("info") // info | warn | error
+  message   String
+  data      Json?
+  createdAt DateTime       @default(now())
+
+  @@index([jobId, createdAt])
+  @@index([createdAt])
+}
+
+model GeminiUsage {
+  day          String @id // YYYY-MM-DD (Pacific: Google resets free quotas at midnight PT)
+  requests     Int    @default(0)
+  inputTokens  Int    @default(0)
+  outputTokens Int    @default(0)
+  errors       Int    @default(0)
+  rateLimited  Int    @default(0)
+}
+
+/// Secrets for Google OAuth etc., encrypted (AES-256-GCM, key in SEO_ENCRYPTION_KEY).
+model IntegrationCredential {
+  provider    String   @id // google
+  encrypted   String
+  account     String?
+  scopes      String[]
+  meta        Json?
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SeoSetting {
+  id        String   @id @default("singleton")
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Search Console rows, one per date and dimension combination we store.
+model SearchMetric {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  dimension   String // page_query | page | country | device
+  page        String   @default("")
+  query       String   @default("")
+  country     String   @default("")
+  device      String   @default("")
+  clicks      Int
+  impressions Int
+  ctr         Float
+  position    Float
+
+  @@unique([date, dimension, page, query, country, device])
+  @@index([dimension, date])
+  @@index([page])
+}

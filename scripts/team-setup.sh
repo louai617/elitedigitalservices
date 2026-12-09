@@ -17,6 +17,7 @@
 #   7. your first account (Project Manager), if none exists yet
 #   8. portfolio: imports the website's projects once, and connects the website
 #      so it shows what is published in the CRM
+#   9. SEO engine: secrets, the 10-minute scheduler, importing existing articles
 
 set -euo pipefail
 
@@ -26,6 +27,7 @@ APP_DIR="/var/www/ems"
 TEAM_DIR="${APP_DIR}/team"
 FILES_DIR="/var/www/ems-team-files"
 PORTFOLIO_MEDIA_DIR="/var/www/ems-media/portfolio"   # served by nginx at elitemedia.qa/media/portfolio/
+INSIGHTS_MEDIA_DIR="/var/www/ems-media/insights"     # article covers, served at elitemedia.qa/media/insights/
 SITE_ENV="${APP_DIR}/.env.local"
 BACKUP_DIR="/var/backups/ems-team"
 APP_USER="ems"
@@ -48,12 +50,14 @@ sudo -u "$APP_USER" git -C "$APP_DIR" pull -q --ff-only || warn "could not pull;
 [ -d "$TEAM_DIR" ] || fail "No team/ folder in $APP_DIR — is the code up to date?"
 
 # ------------------------------------------------------------ 1. database --
-bold "1/8  Database"
+bold "1/9  Database"
 if ! command -v psql >/dev/null; then
   apt-get update -qq && apt-get install -y -qq postgresql >/dev/null
 fi
 systemctl enable --now postgresql >/dev/null 2>&1 || true
 ok "PostgreSQL $(psql --version | awk '{print $3}')"
+# Fonts for article covers (Latin + Arabic), rendered on the server.
+dpkg -s fonts-noto-core >/dev/null 2>&1 || apt-get install -y -qq fonts-dejavu-core fonts-noto-core >/dev/null || warn "couldn't install cover fonts"
 
 ENV_FILE="$TEAM_DIR/.env"
 if [ -f "$ENV_FILE" ] && grep -q '^DATABASE_URL=' "$ENV_FILE"; then
@@ -85,26 +89,38 @@ add_env "$ENV_FILE" PORTFOLIO_MEDIA_DIR "$PORTFOLIO_MEDIA_DIR"
 add_env "$ENV_FILE" WEBSITE_REVALIDATE_URL "http://127.0.0.1:3000/api/revalidate-portfolio"
 add_env "$ENV_FILE" PORTFOLIO_REVALIDATE_SECRET "$SECRET"
 add_env "$ENV_FILE" PUBLIC_SITE_URL "https://${DOMAIN}"
+# SEO engine: encryption key for stored API keys/OAuth tokens, scheduler secret, media.
+add_env "$ENV_FILE" SEO_ENCRYPTION_KEY "$(openssl rand -hex 32)"
+add_env "$ENV_FILE" SEO_CRON_SECRET "$(openssl rand -hex 24)"
+add_env "$ENV_FILE" INSIGHTS_MEDIA_DIR "$INSIGHTS_MEDIA_DIR"
+add_env "$ENV_FILE" TEAM_PUBLIC_URL "https://${HOST}"
+add_env "$ENV_FILE" WEBSITE_INTERNAL_URL "http://127.0.0.1:3000"
+add_env "$ENV_FILE" WEBSITE_INSIGHTS_REVALIDATE_URL "http://127.0.0.1:3000/api/revalidate-insights"
+# Failure alerts go to the same Telegram chat as the website's contact form.
+for k in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+  v=$( { grep -h "^$k=" "$SITE_ENV" 2>/dev/null || true; } | head -1 | cut -d= -f2- | tr -d '"')
+  [ -n "$v" ] && add_env "$ENV_FILE" "$k" "$v"
+done
 
 # ---------------------------------------------------------------- 2. files --
-bold "2/8  Files folder"
-mkdir -p "$FILES_DIR" "$PORTFOLIO_MEDIA_DIR"
-chown "$APP_USER:$APP_USER" "$PORTFOLIO_MEDIA_DIR"
-chmod 755 "$PORTFOLIO_MEDIA_DIR"
+bold "2/9  Files folder"
+mkdir -p "$FILES_DIR" "$PORTFOLIO_MEDIA_DIR" "$INSIGHTS_MEDIA_DIR"
+chown "$APP_USER:$APP_USER" "$PORTFOLIO_MEDIA_DIR" "$INSIGHTS_MEDIA_DIR"
+chmod 755 "$PORTFOLIO_MEDIA_DIR" "$INSIGHTS_MEDIA_DIR"
 chown -R "$APP_USER:$APP_USER" "$FILES_DIR" "$TEAM_DIR"
 chmod 700 "$FILES_DIR"
 chmod 600 "$ENV_FILE"
 ok "uploads go to $FILES_DIR (private: served only to signed-in project members)"
 
 # ---------------------------------------------------------------- 3. build --
-bold "3/8  Install, migrate, build"
+bold "3/9  Install, migrate, build"
 as_app "npm ci --no-audit --no-fund --loglevel=error"
 as_app "npx prisma migrate deploy" | grep -E "applied|No pending" || true
 as_app "npm run build --silent" >/dev/null
 ok "built"
 
 # -------------------------------------------------------------- 4. service --
-bold "4/8  Service"
+bold "4/9  Service"
 cat > /etc/systemd/system/ems-team.service <<UNIT
 [Unit]
 Description=EMS Team workspace (Next.js)
@@ -131,7 +147,7 @@ for i in $(seq 1 30); do curl -fs -o /dev/null "http://127.0.0.1:${PORT}/api/hea
 curl -fs -o /dev/null "http://127.0.0.1:${PORT}/api/health" && ok "running on port ${PORT}" || fail "not responding — journalctl -u ems-team -n 50"
 
 # ---------------------------------------------------------------- 5. nginx --
-bold "5/8  Web server"
+bold "5/9  Web server"
 SITE=/etc/nginx/sites-available/ems-team
 if [ ! -f "$SITE" ]; then
   cat > "$SITE" <<NGINX
@@ -175,7 +191,7 @@ else
 fi
 
 # -------------------------------------------------------------- 6. backups --
-bold "6/8  Backups"
+bold "6/9  Backups"
 mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
 cat > /etc/cron.d/ems-team-backup <<CRON
 # Nightly database dump for EMS Team, 14 days kept.
@@ -185,7 +201,7 @@ CRON
 ok "nightly at 02:30 → ${BACKUP_DIR}"
 
 # -------------------------------------------------------- 7. first account --
-bold "7/8  Accounts"
+bold "7/9  Accounts"
 USERS=$(sudo -u postgres psql -d "$DB_NAME" -tAc 'SELECT count(*) FROM "User"')
 if [ "$USERS" = "0" ]; then
   echo "  Create your own account (Project Manager — full access):"
@@ -196,7 +212,7 @@ else
 fi
 
 # ------------------------------------------------------------ 8. portfolio --
-bold "8/8  Portfolio"
+bold "8/9  Portfolio"
 as_app "node scripts/import-portfolio.mjs" | sed 's/^/  /'
 # Point the website at the CRM, then restart it so it reads the new settings.
 if ! grep -q '^PORTFOLIO_API_URL=' "$SITE_ENV" 2>/dev/null; then
@@ -209,6 +225,29 @@ else
   ok "website already connected"
 fi
 
+# ------------------------------------------------------------ 9. SEO engine --
+bold "9/9  SEO & Insights engine"
+# Scheduler: every 10 minutes, one at a time. The secret is read from the
+# team .env at run time, so it never sits in the cron file.
+cat > /usr/local/bin/ems-seo-tick <<'TICK'
+#!/usr/bin/env bash
+SECRET=$(grep -h '^SEO_CRON_SECRET=' /var/www/ems/team/.env | cut -d'"' -f2)
+exec flock -n /run/ems-seo-tick.lock curl -fsS -m 1700 -X POST -H "x-seo-cron-secret: ${SECRET}" http://127.0.0.1:3010/api/seo/tick -o /dev/null
+TICK
+chmod 755 /usr/local/bin/ems-seo-tick
+cat > /etc/cron.d/ems-team-seo <<'CRON'
+# EMS SEO engine: discovery, writing, publishing, Search Console sync, refresh scans.
+*/10 * * * * root /usr/local/bin/ems-seo-tick
+CRON
+# The website's old built-in generator is replaced by the engine.
+rm -f /etc/cron.d/ems-blog
+ok "scheduler every 10 minutes (daily run time is set in SEO → Settings)"
+/usr/local/bin/ems-seo-tick || true   # first run creates the default categories and sources
+as_app "node scripts/import-insights.mjs '${APP_DIR}/content/posts'" | sed 's/^/  /'
+# The website reads Insights from the CRM now; rebuild it with the new pages.
+sudo -u "$APP_USER" -H bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund --loglevel=error && npm run build --silent" >/dev/null && systemctl restart ems
+ok "website rebuilt with the new Insights pages"
+
 printf '\n\033[1mDone\033[0m\n'
 if [ -d "/etc/letsencrypt/live/${HOST}" ]; then
   echo "  Open https://${HOST}"
@@ -217,4 +256,5 @@ else
   echo "  2. Wait ~15 minutes, then run this script again for HTTPS."
   echo "  3. Open https://${HOST}"
 fi
+echo "  SEO engine: open https://${HOST}/seo → Settings, paste your Gemini API key, then connect Search Console."
 echo "  Forgot a password? On the server:  cd ${TEAM_DIR} && sudo -u ${APP_USER} node scripts/create-user.mjs"

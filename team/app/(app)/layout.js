@@ -7,10 +7,11 @@ export default async function AppLayout({ children }) {
   const user = await requireUser();
 
   // Badges: what is waiting on this person.
-  const [pendingLeave, filesToReview, openTasks] = await Promise.all([
+  const [pendingLeave, filesToReview, openTasks, seoPending] = await Promise.all([
     can(user, "approveLeave") ? db.leaveRequest.count({ where: { status: "PENDING" } }) : 0,
     can(user, "reviewFiles") ? db.projectFile.count({ where: { status: "IN_REVIEW" } }) : 0,
     db.task.count({ where: { assigneeId: user.id, status: { not: "DONE" } } }),
+    can(user, "manageSeo") ? db.insightArticle.count({ where: { status: "AWAITING_APPROVAL" } }) : 0,
   ]);
 
   const nav = [
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }) {
     { href: "/equipment", label: "Equipment", icon: "Camera" },
     { href: "/clients", label: "Clients", icon: "Building2" },
     ...(can(user, "managePortfolio") ? [{ href: "/portfolio", label: "Portfolio", icon: "Images" }] : []),
+    ...(can(user, "manageSeo") ? [{ href: "/seo", label: "SEO & Insights", icon: "TrendingUp", badge: seoPending }] : []),
     { href: "/time", label: "Time", icon: "Clock" },
     { href: "/leave", label: "Leave", icon: "Palmtree", badge: pendingLeave },
     { href: "/team", label: "Team", icon: "Users" },

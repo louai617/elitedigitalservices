@@ -27,6 +27,8 @@ const RULES = {
   viewAllTime: [...FULL, "ADMIN", "CREATIVE_DIRECTOR"],
   manageAnyEvent: [...FULL, "ADMIN", "CREATIVE_DIRECTOR"],
   managePortfolio: [...FULL, "CREATIVE_DIRECTOR"],
+  manageSeo: [...FULL, "ADMIN", "CREATIVE_DIRECTOR"],
+  manageSeoSettings: FULL,
 };
 
 export function can(user, action) {

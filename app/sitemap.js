@@ -1,5 +1,4 @@
-import { getPublishedArticles } from '@/lib/blog/store';
-import { CATEGORIES } from '@/lib/blog/schema';
+import { getInsights } from '@/lib/blog/source';
 import { site } from '@/lib/site-config';
 import { getPortfolio } from '@/lib/portfolio';
 import { projectVideos } from '@/lib/project-seo';
@@ -9,14 +8,14 @@ import { projectVideos } from '@/lib/project-seo';
 export const revalidate = 300;
 
 export default async function sitemap() {
-  const [articles, projects] = await Promise.all([getPublishedArticles(), getPortfolio()]);
+  const [{ articles, categories }, projects] = await Promise.all([getInsights(), getPortfolio()]);
 
   // Note: /projects is only a redirect to the home page's projects section,
   // so it is deliberately absent — the case-study pages below are the real
   // indexable URLs.
   const staticRoutes = [
     { url: site.url, changeFrequency: 'monthly', priority: 1 },
-    { url: `${site.url}/blog`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${site.url}/blog`, changeFrequency: 'daily', priority: 0.9, lastModified: articles[0] ? new Date(articles[0].updatedAt || articles[0].publishedAt) : new Date() },
   ].map((route) => ({ ...route, lastModified: new Date() }));
 
   const projectRoutes = projects.map((project) => ({
@@ -43,16 +42,25 @@ export default async function sitemap() {
     priority: 0.8,
   }));
 
-  const articleRoutes = articles.map((article) => ({
-    url: `${site.url}/blog/${article.slug}`,
-    lastModified: new Date(article.updatedAt || article.publishedAt),
-    changeFrequency: 'monthly',
-    priority: 0.7,
-  }));
+  // Language editions link to each other (hreflang) in the sitemap too.
+  const groups = new Map();
+  for (const a of articles) if (a.translationGroup) groups.set(a.translationGroup, [...(groups.get(a.translationGroup) || []), a]);
+  const articleRoutes = articles.map((article) => {
+    const editions = (article.translationGroup && groups.get(article.translationGroup)) || [article];
+    return {
+      url: `${site.url}/blog/${encodeURIComponent(article.slug)}`,
+      lastModified: new Date(article.updatedAt || article.publishedAt),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+      ...(editions.length > 1 && {
+        alternates: { languages: Object.fromEntries(editions.map((e) => [e.language, `${site.url}/blog/${encodeURIComponent(e.slug)}`])) },
+      }),
+    };
+  });
 
   // Only list categories that have at least one article.
   const present = new Set(articles.map((a) => a.category));
-  const categoryRoutes = CATEGORIES.filter((c) => present.has(c.slug)).map((c) => ({
+  const categoryRoutes = categories.filter((c) => present.has(c.slug)).map((c) => ({
     url: `${site.url}/blog?category=${c.slug}`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
