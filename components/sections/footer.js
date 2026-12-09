@@ -46,6 +46,7 @@ export default function Footer() {
           {/* Copyright */}
           <div className="text-white/50 text-sm order-first sm:order-last">
             Copyright © {currentYear} {site.name} ({site.shortName}). All rights reserved.
+            {" · "}<a href="/privacy" className="hover:text-white">Privacy</a>
           </div>
         </div>
       </div>

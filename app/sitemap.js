@@ -15,6 +15,7 @@ export default async function sitemap() {
   // indexable URLs.
   const staticRoutes = [
     { url: site.url, changeFrequency: 'monthly', priority: 1 },
+    { url: `${site.url}/privacy`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${site.url}/blog`, changeFrequency: 'daily', priority: 0.9, lastModified: articles[0] ? new Date(articles[0].updatedAt || articles[0].publishedAt) : new Date() },
   ].map((route) => ({ ...route, lastModified: new Date() }));
 
