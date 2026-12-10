@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "../db";
-import { geminiKey, getSettings } from "./settings";
+import { geminiKey, getSettings, saveSettings } from "./settings";
 
 /**
  * Gemini client for the free tier: spaces requests out, counts daily usage,
@@ -72,7 +72,13 @@ function parseError(status, body) {
   if (status >= 500) return new GeminiError(`Gemini temporarily unavailable: ${msg}`, { kind: "transient", status });
   if (status === 400 && /API key/i.test(msg)) return new GeminiError("The Gemini API key is invalid.", { kind: "config", status });
   if (status === 403) return new GeminiError(`Gemini refused the request (check the key and that the API is enabled): ${msg}`, { kind: "config", status });
-  if (status === 404) return new GeminiError(`Gemini model not found — choose another model in SEO settings: ${msg}`, { kind: "config", status });
+  if (status === 404 || /no longer available|not found for API version|is not supported for generateContent/i.test(msg)) {
+    // Google names the replacement in the message ("…use models/gemini-x…").
+    const suggested = /use (?:models\/)?(gemini-[\w.-]+)/i.exec(msg)?.[1] || null;
+    const err = new GeminiError(`Gemini model unavailable: ${msg}`, { kind: "model_unavailable", status });
+    err.suggestedModel = suggested;
+    return err;
+  }
   return new GeminiError(`Gemini error: ${msg}`, { kind: "invalid", status });
 }
 
@@ -92,9 +98,10 @@ export async function generate({ system, prompt, schema = null, grounding = fals
     throw new GeminiError(`Daily Gemini request budget (${g.dailyRequestLimit}) used up; resumes after the quota resets.`, { kind: "quota_daily", retryAfterMs: msUntilQuotaReset() });
   }
 
-  const models = forced ? [forced] : [g.model, g.fallbackModel].filter(Boolean);
+  const models = forced ? [forced] : [...new Set([g.model, g.fallbackModel].filter(Boolean))];
   let lastError;
-  for (const model of models) {
+  for (let m = 0; m < models.length; m++) {
+    const model = models[m];
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
         return await paced(g.minIntervalMs, () => callOnce({ key, model, system, prompt, schema, grounding, temperature, maxOutputTokens: maxOutputTokens || g.maxOutputTokens }));
@@ -102,6 +109,15 @@ export async function generate({ system, prompt, schema = null, grounding = fals
         lastError = e;
         if (!(e instanceof GeminiError)) throw e;
         if (e.kind === "config" || e.kind === "blocked") throw e;
+        if (e.kind === "model_unavailable") {
+          // Model retired: switch to Google's suggested replacement (and remember it),
+          // otherwise fall through to the fallback model.
+          if (e.suggestedModel && !models.includes(e.suggestedModel)) {
+            models.splice(m + 1, 0, e.suggestedModel);
+            if (model === g.model && !forced) await saveSettings({ gemini: { model: e.suggestedModel } }).catch(() => {});
+          }
+          break;
+        }
         if (e.kind === "quota_daily") break; // try the fallback model, which has its own quota
         if (e.kind === "rate_limited" || e.kind === "transient") {
           if (attempt === retries) break;
@@ -113,6 +129,9 @@ export async function generate({ system, prompt, schema = null, grounding = fals
         break;
       }
     }
+  }
+  if (lastError?.kind === "model_unavailable") {
+    throw new GeminiError(`${lastError.message} — set an available model in SEO → Settings → Gemini usage.`, { kind: "config", status: 404 });
   }
   throw lastError;
 }

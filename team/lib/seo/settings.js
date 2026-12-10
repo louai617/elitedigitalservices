@@ -21,8 +21,8 @@ export const DEFAULT_SETTINGS = {
   topicsPerDay: 40,
   minTopicScore: 45,
   gemini: {
-    model: "gemini-2.5-flash",
-    fallbackModel: "gemini-2.5-flash-lite",
+    model: "gemini-3.5-flash-lite",
+    fallbackModel: "",
     grounding: true, // research with Google Search grounding (real, cited sources)
     minIntervalMs: 7000, // ~8 requests/minute, under the free-tier limit
     dailyRequestLimit: 200,

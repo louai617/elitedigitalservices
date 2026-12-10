@@ -203,7 +203,7 @@ export async function saveSeoSettings(_prev, fd) {
     categories: fd.getAll("categories").map(String),
     minSeoScore: n("minSeoScore", 0, 100), minQualityScore: n("minQualityScore", 0, 100), minTopicScore: n("minTopicScore", 0, 100),
     wordsMin, wordsMax, topicsPerDay: n("topicsPerDay", 10, 50), weights,
-    gemini: { model: str(fd, "model") || "gemini-2.5-flash", fallbackModel: str(fd, "fallbackModel") || "", grounding: fd.get("grounding") === "on", minIntervalMs: n("minIntervalMs", 1000, 60000), dailyRequestLimit: n("dailyRequestLimit", 10, 10000) },
+    gemini: { model: str(fd, "model") || "gemini-3.5-flash-lite", fallbackModel: str(fd, "fallbackModel") || "", grounding: fd.get("grounding") === "on", minIntervalMs: n("minIntervalMs", 1000, 60000), dailyRequestLimit: n("dailyRequestLimit", 10, 10000) },
     refresh: { enabled: fd.get("refreshEnabled") === "on", staleMonths: n("staleMonths", 1, 36) },
   });
   done("/seo/settings", "/seo");
