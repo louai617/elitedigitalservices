@@ -44,15 +44,25 @@ export function scoreTopic(topic, weights, gsc = null) {
 
   // Search intent & business potential.
   const base = INTENT_BASE[topic.searchIntent];
+  // Proven commercial search formats (cost guides, comparisons, how to choose…) convert best.
+  const FORMAT_BONUS = { cost_guide: 10, how_to_choose: 8, comparison: 6, industry_playbook: 6, seasonal: 4 };
   if (base != null || Number.isFinite(topic.opportunityScore)) {
     const parts = [base, topic.opportunityScore].filter((x) => Number.isFinite(x));
-    f.intent = { value: Math.round(parts.reduce((a, b) => a + b, 0) / parts.length), available: true, note: `${topic.searchIntent || "unknown"} intent${Number.isFinite(topic.opportunityScore) ? `, AI-assessed business potential ${topic.opportunityScore}` : ""}` };
+    const bonus = FORMAT_BONUS[topic.trend?.format] || 0;
+    f.intent = { value: Math.min(100, Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) + bonus), available: true, note: `${topic.searchIntent || "unknown"} intent${Number.isFinite(topic.opportunityScore) ? `, AI-assessed business potential ${topic.opportunityScore}` : ""}${bonus ? `, proven search format (+${bonus})` : ""}` };
   } else f.intent = { value: null, available: false, note: "Intent unknown" };
 
+  // Seasonal topics: momentum is how close the event is (within the publishing window).
+  if (Number.isFinite(topic.trend?.season?.inDays)) {
+    const d = topic.trend.season.inDays;
+    f.momentum = { value: d <= 14 ? 100 : d <= 30 ? 85 : d <= 45 ? 70 : 55, available: true, note: `${topic.trend.season.event} in ${d} day(s)` };
+  }
   // Trend momentum — how many different publishers covered it in the last 3 days.
   const recent = sources.filter((s) => s.publishedAt && Date.now() - new Date(s.publishedAt) < 3 * 864e5);
   const publishers = new Set(recent.map((s) => s.publisher || s.url));
-  if (sources.length) {
+  if (f.momentum) {
+    // already set from the season
+  } else if (sources.length) {
     let m = [0, 35, 55, 70, 85][Math.min(publishers.size, 4)];
     if (sources.some((s) => s.kind === "google_trends")) m += 15;
     f.momentum = { value: Math.min(100, m), available: true, note: `${publishers.size} publisher(s) in the last 72h${sources.some((s) => s.kind === "google_trends") ? ", trending on Google Trends" : ""}` };

@@ -113,6 +113,7 @@ function unsupportedNumbers(body, research) {
   const corpus = [
     ...(research?.sources || []).flatMap((s) => [s.title, s.snippet]),
     ...(research?.notes || []).map((n) => n.text),
+    research?.companyFacts || "",
   ].join(" ").toLowerCase();
   const found = plainText(body).match(/\b\d[\d,.]*\s?(%|percent|per cent|million|billion|bn|x\b|times)/gi) || [];
   return [...new Set(found)].filter((n) => {

@@ -26,6 +26,18 @@ const ARTICLE_SCHEMA = {
   required: ["title", "seoTitle", "metaDescription", "slug", "excerpt", "body", "secondaryKeywords", "tags", "faqs", "referenceIds", "imagePrompt", "imageAlt", "ogTitle", "ogDescription"],
 };
 
+const FORMAT_GUIDE = {
+  cost_guide: "Cost guide — explain what drives the price, typical tiers/packages and what each includes, hidden costs, how to compare quotes. Give price figures ONLY from EMS FACTS or the sources; otherwise describe tiers without numbers and say how to get an accurate quote.",
+  how_to_choose: "How to choose — the criteria that matter, red flags, questions to ask, a short decision checklist.",
+  comparison: "Comparison — a clear side-by-side (use a list per option), who each option suits, and a direct recommendation by situation.",
+  industry_playbook: "Industry playbook — what customers in this industry in Qatar expect, what to build/do first, examples specific to the industry, mistakes, a 30/60/90-day plan.",
+  problem: "Problem → fix — the likely causes in order of probability, how to check each, and the fix.",
+  how_to: "Step-by-step how-to — numbered steps, tools, time and cost involved, common snags.",
+  checklist: "Checklist — a usable checklist the reader can copy, grouped by phase, with a line of why for each item.",
+  local_practical: "Local practical guide — Qatar-specific options, requirements and steps; name official bodies only when a source supports it.",
+  seasonal: "Seasonal — dates, lead times, campaign ideas and a countdown plan the reader can follow.",
+};
+
 export const AVOID_PHRASES = [
   "in today's fast-paced", "in today's digital", "ever-evolving", "ever-changing landscape", "delve", "dive deep", "deep dive", "unlock the power", "unleash", "game-changer", "game changer",
   "revolutionize", "revolutionise", "tapestry", "navigating the", "in the realm of", "it's important to note", "it is important to note", "in conclusion", "a testament to",
@@ -59,6 +71,10 @@ ARTICLE BRIEF
 - Target location: ${research.topic.location}
 - Questions readers ask: ${(research.questions || []).join(" | ") || "(infer from the sources)"}
 - Length: ${wordsMin}-${wordsMax} words in "body".
+${research.topic.format ? `- Format: ${FORMAT_GUIDE[research.topic.format] || research.topic.format}` : ""}
+${research.topic.season ? `- Seasonal: written ahead of ${research.topic.season.event} (${research.topic.season.date}); make dates and lead times concrete.` : ""}
+
+TITLE: lead with the search phrase people type, be specific and confident (the angle a sharp local agency would take), and add "(${new Date().getFullYear()} Guide)" or the year only for cost guides, comparisons and other time-sensitive pieces. Never generic ("a practical guide for businesses").
 
 STRUCTURE of "body" (Markdown, no H1):
 - Opening paragraph (2-4 sentences) that uses the primary keyword naturally and says what the reader will get.

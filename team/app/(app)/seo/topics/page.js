@@ -12,7 +12,8 @@ export const metadata = { title: "Topics" };
 const STATUS_TONE = { DISCOVERED: "slate", ANALYZING: "blue", SELECTED: "blue", GENERATING: "gold", AWAITING_APPROVAL: "violet", PUBLISHED: "green", REJECTED: "red" };
 const STATUS_LABEL = { DISCOVERED: "Discovered", ANALYZING: "Analysing", SELECTED: "Selected", GENERATING: "Generating", AWAITING_APPROVAL: "Awaiting approval", PUBLISHED: "Published", REJECTED: "Rejected" };
 const FACTOR = { demand: "Search demand", relevance: "Relevance to EMS", intent: "Intent & business potential", momentum: "Trend momentum", competition: "Ranking opportunity", freshness: "Freshness" };
-const SOURCE = { google_trends: "Google Trends", google_news: "Google News", rss: "Publication feed", reddit: "Reddit", search_console: "Search Console", manual: "Added manually", grounding: "Google Search" };
+const FORMAT_LABEL = { cost_guide: "Cost guide", how_to_choose: "How to choose", comparison: "Comparison", industry_playbook: "Industry playbook", problem: "Problem → fix", how_to: "How-to", checklist: "Checklist", local_practical: "Local guide", seasonal: "Seasonal" };
+const SOURCE = { search_playbook: "Search playbook", seasonal: "Seasonal calendar", google_trends: "Google Trends", google_news: "Google News", rss: "Publication feed", reddit: "Reddit", search_console: "Search Console", manual: "Added manually", grounding: "Google Search" };
 
 export default async function TopicsPage({ searchParams }) {
   const sp = await searchParams;
@@ -73,6 +74,8 @@ export default async function TopicsPage({ searchParams }) {
                       <span>{t.searchIntent || "intent ?"}</span>
                       <span>{t.language.toUpperCase()} · {t.location}</span>
                       <span>{SOURCE[t.discoverySource] || t.discoverySource}</span>
+                      {t.trend?.format && <span className="text-gold">{FORMAT_LABEL[t.trend.format] || t.trend.format}</span>}
+                      {t.trend?.season && <span className="text-gold">{t.trend.season.event} · in {t.trend.season.inDays}d</span>}
                       <span>{fmtShort(t.discoveredAt)}</span>
                     </p>
                     <p className="mt-1.5 text-xs text-mute">
@@ -107,7 +110,7 @@ export default async function TopicsPage({ searchParams }) {
                           );
                         })}
                       </ul>
-                      {t.trend?.reasoning && <p className="mt-3 text-[11px] text-mute">Why: {t.trend.reasoning}</p>}
+                      {t.trend?.reasoning && <p className="mt-3 text-[11px] text-mute">Why people search this: {t.trend.reasoning}</p>}
                     </div>
                     <div className="text-xs">
                       <p className="mb-2 font-semibold uppercase tracking-wider text-mute">Keywords</p>

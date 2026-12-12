@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/client-ui";
 import { saveSeoSettings, testGeminiAction } from "../actions";
+import { DEFAULT_CALENDAR, DEFAULT_INDUSTRIES } from "@/lib/seo/playbook";
 
 const FACTORS = [["demand", "Search demand"], ["relevance", "Relevance to EMS services"], ["intent", "Search intent & business potential"], ["momentum", "Trend momentum"], ["competition", "Competition / ranking opportunity"], ["freshness", "Content freshness"]];
 const L = ({ label, hint, children, className = "" }) => (
@@ -50,6 +51,22 @@ export function SettingsForm({ s, categories }) {
         <L label="Minimum quality score"><input type="number" name="minQualityScore" min="0" max="100" defaultValue={s.minQualityScore} className="input" /></L>
         <L label="Minimum topic score" hint="Days with no topic above this produce nothing."><input type="number" name="minTopicScore" min="0" max="100" defaultValue={s.minTopicScore} className="input" /></L>
         <L label="Topics to collect per day"><input type="number" name="topicsPerDay" min="10" max="50" defaultValue={s.topicsPerDay} className="input" /></L>
+      </section>
+
+      <section id="topics" className="card grid gap-4 p-5 md:grid-cols-2">
+        <h2 className="text-sm font-semibold md:col-span-2">Topic strategy</h2>
+        <L label="Search-led share of topics (%)" hint="Cost guides, comparisons, industry playbooks, problems and seasonal pieces — what people in Qatar actually search. The rest comes from news and trends." className="md:col-span-2">
+          <input type="number" name="searchLedShare" min="0" max="100" defaultValue={s.searchLedShare ?? 70} className="input max-w-32" />
+        </L>
+        <L label="Industries to target" hint="One per line. Used for industry playbooks (e.g. “website for clinics in Qatar”).">
+          <textarea name="industries" rows={8} defaultValue={(s.industries?.length ? s.industries : DEFAULT_INDUSTRIES).join("\n")} className="input text-sm" />
+        </L>
+        <L label="Seasonal calendar" hint="One per line: MM-DD | Event (yearly) or YYYY-MM-DD | Event | note. Topics are planned ~10 weeks ahead.">
+          <textarea name="calendar" rows={8} defaultValue={s.calendar || DEFAULT_CALENDAR} className="input font-mono text-xs" />
+        </L>
+        <L label="EMS facts (prices, packages, timelines, process)" hint="Trusted facts the writer may quote — e.g. “Business websites from QAR 6,000, delivered in 3–5 weeks”. Without them, cost guides explain price drivers without inventing numbers." className="md:col-span-2">
+          <textarea name="companyFacts" rows={5} defaultValue={s.companyFacts || ""} placeholder="Business website: from QAR … · E-commerce store: from QAR … · AI WhatsApp chatbot: from QAR … · Typical timeline: …" className="input text-sm" />
+        </L>
       </section>
 
       <section id="weights" className="card p-5">

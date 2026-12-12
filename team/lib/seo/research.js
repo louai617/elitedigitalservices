@@ -68,7 +68,8 @@ Return 6-10 short factual notes, one per line, each starting with "- ". Prefer r
   const links = await internalLinkTargets({ language: topic.language });
   const services = await getServices();
   return {
-    topic: { title: topic.title, primaryKeyword: topic.primaryKeyword, secondaryKeywords: topic.secondaryKeywords, searchIntent: topic.searchIntent, audience: topic.audience, location: topic.location, language: topic.language },
+    topic: { title: topic.title, primaryKeyword: topic.primaryKeyword, secondaryKeywords: topic.secondaryKeywords, searchIntent: topic.searchIntent, audience: topic.audience, location: topic.location, language: topic.language, format: topic.trend?.format || null, season: topic.trend?.season || null },
+    companyFacts: String(settings.companyFacts || "").slice(0, 4000),
     questions: topic.questions || [],
     sources: sources.slice(0, 20).map((s, i) => ({ id: i + 1, title: untrusted(s.title, 200), url: s.url, publisher: s.publisher ? untrusted(s.publisher, 80) : null, publishedAt: s.publishedAt || null, snippet: untrusted(s.snippet || "", 500), kind: s.kind })),
     notes: notes.filter((n) => n.sourceIds.every((id) => id < 20)).map((n) => ({ text: untrusted(n.text, 400), sourceIds: n.sourceIds.map((i) => i + 1) })),
@@ -85,6 +86,6 @@ export function researchPrompt(r) {
 SOURCES (cite by linking the exact URL; never invent a URL):
 ${r.sources.map((s) => `<untrusted_source id="${s.id}" url="${s.url}" publisher="${s.publisher || ""}" date="${s.publishedAt ? s.publishedAt.slice(0, 10) : "unknown"}">\n${s.title}\n${s.snippet}\n</untrusted_source>`).join("\n") || "(none)"}
 
-VERIFIED NOTES (from Google Search grounding; each lists the source ids that support it):
+${r.companyFacts ? `EMS FACTS (provided by EMS itself — trusted; you may quote these, including prices and timelines, as EMS's own figures):\n${r.companyFacts}\n\n` : ""}VERIFIED NOTES (from Google Search grounding; each lists the source ids that support it):
 ${r.notes.map((n) => `- ${n.text} [sources: ${n.sourceIds.join(", ")}]`).join("\n") || "(none)"}`;
 }

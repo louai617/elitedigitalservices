@@ -19,6 +19,12 @@ export const DEFAULT_SETTINGS = {
   wordsMax: 1800,
   weights: { demand: 25, relevance: 25, intent: 20, momentum: 15, competition: 10, freshness: 5 },
   topicsPerDay: 40,
+  // Share of each day's topics that come from the search-led playbook; the rest from news/trends.
+  searchLedShare: 70,
+  industries: null, // null = playbook defaults
+  calendar: null,
+  // Facts EMS provides about itself (prices, process, timelines). Trusted, may be quoted.
+  companyFacts: "",
   minTopicScore: 45,
   gemini: {
     model: "gemini-3.5-flash-lite",
