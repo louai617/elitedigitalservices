@@ -12,6 +12,7 @@ import {
   Globe
 } from "lucide-react";
 import { site } from "@/lib/site-config";
+import { SectionHeading } from "@/components/sections/section-heading";
 
 export default function ContactSection() {
   const [formData, setFormData] = useState({
@@ -90,16 +91,7 @@ export default function ContactSection() {
     setShowSuggestions(false);
   };
 
-  const services = [
-    "Web Development",
-    "Mobile App Development",
-    "Design & Branding", 
-    "Video Production",
-    "Web3 & Blockchain",
-    "Automation & Tools",
-    "Consultation",
-    "Other"
-  ];
+  const services = [...site.services.map((s) => s.title), "Consultation", "Other"];
 
   // Get user location on component mount
   useEffect(() => {
@@ -213,23 +205,15 @@ export default function ContactSection() {
     // overflow-x-clip contains the decorative glow and the framer-motion entry
     // transform, which otherwise push a few px of horizontal scroll onto
     // narrow screens.
-    <section className="py-12 sm:py-20 px-4 bg-muted/30 overflow-x-clip">
+    <section aria-labelledby="contact-heading" className="relative overflow-x-clip bg-[#05070d] px-4 py-24 sm:px-6 sm:py-32">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12 sm:mb-16"
-        >
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-            Let's Work Together
-          </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto px-4">
-            Ready to bring your ideas to life? Get in touch and let's discuss how we can help your business grow.
-          </p>
-        </motion.div>
+        <SectionHeading
+          id="contact-heading"
+          eyebrow="Contact"
+          title={<>Let&apos;s build something <span className="text-gold">great together</span></>}
+          intro="Tell us where you are and where you want to be. We will come back to you with clear next steps — no obligation."
+          className="mb-14 sm:mb-16"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Contact Information */}
@@ -253,7 +237,7 @@ export default function ContactSection() {
               {contactInfo.map((item, index) => {
                 const Icon = item.icon;
                 const content = (
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-background border border-border/50 hover:border-border transition-colors">
+                  <div className="flex items-center gap-4 p-5 rounded-2xl bg-white/[0.02] border border-white/[0.08] hover:border-primary/30 transition-colors">
                     <div className="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
                       <Icon className="w-5 h-5 text-primary" />
                     </div>
@@ -326,7 +310,7 @@ export default function ContactSection() {
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="bg-background rounded-2xl border border-border/50 p-6 sm:p-8"
+            className="rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.04] to-white/[0.01] p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)] sm:p-8"
           >
             <div className="flex items-center gap-3 mb-6">
               <MessageSquare className="w-6 h-6 text-primary" />
@@ -350,7 +334,7 @@ export default function ContactSection() {
               </div>
 
               {/* Type Selection */}
-              <div className="flex p-1 bg-muted rounded-xl border border-border/50">
+              <div className="flex p-1 bg-white/[0.03] rounded-xl border border-white/10">
                 <button
                   type="button"
                   onClick={() => setFormData(prev => ({ ...prev, type: 'individual' }))}
@@ -389,7 +373,7 @@ export default function ContactSection() {
                         value={formData.name}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="Your full name"
                       />
                       {fieldErrors.name && (
@@ -407,7 +391,7 @@ export default function ContactSection() {
                         value={formData.email}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="your.email@example.com"
                       />
                       {fieldErrors.email && (
@@ -425,7 +409,7 @@ export default function ContactSection() {
                         value={formData.phone}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="+1 (555) 000-0000"
                       />
                       {fieldErrors.phone && (
@@ -446,7 +430,7 @@ export default function ContactSection() {
                         value={formData.company}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="Your company name"
                       />
                       {fieldErrors.company && (
@@ -464,7 +448,7 @@ export default function ContactSection() {
                         value={formData.email}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="business@company.com"
                       />
                       {fieldErrors.email && (
@@ -482,7 +466,7 @@ export default function ContactSection() {
                         value={formData.phone}
                         onChange={handleInputChange}
                         required
-                        className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                         placeholder="+1 (555) 000-0000"
                       />
                       {fieldErrors.phone && (
@@ -502,7 +486,7 @@ export default function ContactSection() {
                           onChange={handleAddressChange}
                           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                           required
-                          className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                          className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                           placeholder="Search for company address..."
                           autoComplete="off"
                         />
@@ -543,7 +527,7 @@ export default function ContactSection() {
                     name="service"
                     value={formData.service}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                    className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors"
                   >
                     <option value="">Select a service</option>
                     {services.map((service) => (
@@ -566,7 +550,7 @@ export default function ContactSection() {
                   onChange={handleInputChange}
                   required
                   rows={5}
-                  className="w-full px-4 py-3 bg-muted border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors resize-vertical"
+                  className="w-full px-4 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/60 transition-colors resize-vertical"
                   placeholder="Tell us about your project, goals, and how we can help..."
                 />
                 {fieldErrors.message && (

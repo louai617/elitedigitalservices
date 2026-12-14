@@ -169,7 +169,7 @@ export default async function ServicePage({ params }) {
         </div>
       </main>
 
-      <Footer />
+      <Footer cta={false} />
     </>
   );
 }

@@ -124,6 +124,8 @@
 /* Smooth scroll behavior */
 html {
   scroll-behavior: smooth;
+  /* Native controls (select menus, scrollbars) follow the dark theme. */
+  color-scheme: dark;
 }
 
 @layer base {
@@ -141,4 +143,57 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-[eq"] { animation: none !important; }
+}
+
+/* Anchored sections clear the fixed header. */
+section[id], div[id] {
+  scroll-margin-top: 80px;
+}
+
+/* Infinite service ticker in the hero. Duplicated content scrolls by half. */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+.marquee-mask {
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Faint grid behind the hero, fading out towards the edges. */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+
+/* Gold text treatment for headline accents. */
+.text-gold {
+  background: linear-gradient(100deg, #d6a46a 0%, #ffcc87 45%, #eab877 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Cursor spotlight on cards: --x/--y are set from the pointer position. */
+.spotlight {
+  background: radial-gradient(420px circle at var(--x, 50%) var(--y, -20%), rgba(234, 184, 119, 0.10), transparent 45%);
+}
+
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-marquee, .animate-spin-slow { animation: none !important; }
 }

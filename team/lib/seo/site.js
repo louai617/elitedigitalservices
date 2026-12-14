@@ -56,9 +56,9 @@ export async function internalLinkTargets({ language = "en", excludeId = null } 
 export const DEFAULT_CATEGORIES = [
   { slug: "ai-automation", name: "AI & Automation", nameAr: "الذكاء الاصطناعي والأتمتة", services: ["ai-automation"],
     themes: ["AI agents and autonomous workflows", "business process automation", "AI customer service", "AI tools and developments", "AI integration for companies", "business productivity using AI"] },
-  { slug: "web-development", name: "Web Development & Technology", nameAr: "تطوير المواقع والتقنية", services: ["web-development"],
+  { slug: "web-development", name: "Web Development & Technology", nameAr: "تطوير المواقع والتقنية", services: ["web-development", "ecommerce", "mobile-apps"],
     themes: ["website development", "website design trends", "e-commerce development", "custom software development", "SaaS platforms", "mobile app development", "website performance and security"] },
-  { slug: "digital-marketing-seo", name: "Digital Marketing & SEO", nameAr: "التسويق الرقمي وتحسين محركات البحث", services: ["seo", "social-media", "paid-advertising"],
+  { slug: "digital-marketing-seo", name: "Digital Marketing & SEO", nameAr: "التسويق الرقمي وتحسين محركات البحث", services: ["seo", "social-media", "paid-advertising", "video-production"],
     themes: ["search engine optimization", "Google ranking strategies", "social media marketing", "paid advertising", "lead generation", "content marketing", "conversion optimization"] },
   { slug: "digital-transformation", name: "Business & Digital Transformation", nameAr: "الأعمال والتحول الرقمي", services: ["ai-automation", "web-development"],
     themes: ["digital transformation", "business technology", "CRM and ERP systems", "business automation", "technology trends", "digital solutions for SMEs"] },

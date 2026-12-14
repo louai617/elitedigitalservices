@@ -5,11 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { MagicCard } from "@/components/magicui/magic-card";
-import {
-  ExternalLink,
-  Github,
-  LayoutGrid,
-} from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { SectionHeading } from "@/components/sections/section-heading";
 
 import TechStackItem from "@/components/projects/TechStackItem";
 import VideoPoster from "@/components/projects/VideoPoster";
@@ -20,6 +17,8 @@ import { canOptimise } from "@/lib/image-hosts";
 export default function ProjectsSection({ projects = [] }) {
   const [activeFilter, setActiveFilter] = useState("all");
   const [expandedProjects, setExpandedProjects] = useState(new Set());
+  const [showAll, setShowAll] = useState(false);
+  const INITIAL = 6;
 
   const filteredProjects = useMemo(() => {
     if (activeFilter === "all") return projects;
@@ -35,7 +34,11 @@ export default function ProjectsSection({ projects = [] }) {
 
   const handleFilterChange = (filterId) => {
     setActiveFilter(filterId);
+    setShowAll(false);
   };
+
+  const visibleProjects = showAll ? filteredProjects : filteredProjects.slice(0, INITIAL);
+  const hiddenCount = filteredProjects.length - visibleProjects.length;
 
   const toggleTechStack = (slug) => {
     setExpandedProjects((prev) => {
@@ -50,24 +53,15 @@ export default function ProjectsSection({ projects = [] }) {
   };
 
   return (
-    <section className="py-12 sm:py-20 px-4 bg-background">
+    <section aria-labelledby="projects-heading" className="bg-[#02040a] px-4 py-24 sm:px-6 sm:py-32">
       <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12 sm:mb-16"
-        >
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-            Our Recent Projects
-          </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto px-4">
-            Explore our latest work across web development, AI, design, and more.
-            Each project showcases our commitment to quality and innovation.
-          </p>
-        </motion.div>
+        <SectionHeading
+          id="projects-heading"
+          eyebrow="Selected work"
+          title="Work we're proud of"
+          intro="Websites, stores, apps, brands and films for clients across Qatar and beyond."
+          className="mb-12"
+        />
 
         {/* Filters */}
         <motion.div
@@ -85,8 +79,8 @@ export default function ProjectsSection({ projects = [] }) {
                 onClick={() => handleFilterChange(filter.id)}
                 className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 ${
                   activeFilter === filter.id
-                    ? "bg-primary text-primary-foreground shadow-lg scale-105"
-                    : "bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground"
+                    ? "bg-primary text-primary-foreground shadow-[0_8px_30px_-10px_rgba(234,184,119,0.7)]"
+                    : "border border-white/10 bg-white/[0.03] text-white/60 hover:border-white/25 hover:text-white"
                 }`}
               >
                 <Icon size={14} className="sm:w-4 sm:h-4" />
@@ -109,7 +103,7 @@ export default function ProjectsSection({ projects = [] }) {
         {/* Projects Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
           <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project, index) => (
+            {visibleProjects.map((project, index) => (
               <motion.div
                 key={project.slug}
                 layout
@@ -125,11 +119,12 @@ export default function ProjectsSection({ projects = [] }) {
               >
                 <Link href={`/projects/${project.slug}`} className="block h-full">
                   <MagicCard
-                    className="h-full overflow-hidden rounded-xl sm:rounded-2xl border border-border/50 transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                    gradientSize={150}
-                    gradientFrom="#6366f1"
-                    gradientTo="#8b5cf6"
-                    gradientOpacity={0.1}
+                    className="group h-full overflow-hidden rounded-2xl sm:rounded-3xl border border-white/[0.08] transition-transform duration-300 hover:-translate-y-1 active:scale-[0.99]"
+                    gradientSize={220}
+                    gradientFrom="#eab877"
+                    gradientTo="#d6a46a"
+                    gradientColor="#1a1408"
+                    gradientOpacity={0.5}
                   >
                     <div className="p-4 sm:p-6 h-full flex flex-col">
                       {/* Banner */}
@@ -140,7 +135,8 @@ export default function ProjectsSection({ projects = [] }) {
                             alt={project.title}
                             fill
                             unoptimized={!canOptimise(project.project.banner)}
-                            className="object-cover"
+                            className="object-cover transition-transform duration-700 group-hover:scale-105"
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                             loading="lazy"
                           />
                         ) : project.videoGroups?.[0]?.videos?.length ? (
@@ -198,8 +194,8 @@ export default function ProjectsSection({ projects = [] }) {
 
                         {/* Links */}
                         <div className="flex items-center gap-3 mt-auto pt-4 border-t border-border/50">
-                          <span className="text-xs font-medium text-primary flex items-center gap-1">
-                            View Details <ExternalLink size={12} />
+                          <span className="text-sm font-medium text-primary flex items-center gap-1">
+                            View project <ArrowUpRight size={14} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </span>
                         </div>
                       </div>
@@ -210,6 +206,19 @@ export default function ProjectsSection({ projects = [] }) {
             ))}
           </AnimatePresence>
         </div>
+
+        {hiddenCount > 0 && (
+          <div className="mt-12 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="group inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-7 py-3.5 text-[15px] font-medium text-white transition hover:border-primary/50 hover:bg-white/[0.06]"
+            >
+              Show all {filteredProjects.length} projects
+              <ChevronDown className="h-4 w-4 text-primary transition-transform group-hover:translate-y-0.5" aria-hidden />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
